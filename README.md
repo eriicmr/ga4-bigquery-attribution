@@ -1,8 +1,8 @@
 # GA4 + BigQuery Marketing Analytics: Tracking Audit, Multi-Touch Attribution & LTV:CAC
 
-**BigQuery SQL • GA4 Event-Level Modeling • `gclid` & Self-Referral Remediation • Multi-Touch Attribution • 90-Day LTV:CAC • Looker Studio**
+**BigQuery SQL • GA4 Event-Level Modeling • `gclid` & Self-Referral Remediation • Multi-Touch Attribution • 90-Day LTV:CAC • Interactive BI**
 
-> **Live Interactive Dashboard:** *[Looker Studio Dashboard — Deployment Ready via `looker_studio/GA4_BigQuery_Looker_Studio_Data.xlsx`]* *(Update this link immediately after publishing via [LOOKER_STUDIO_BUILD_GUIDE.md](looker_studio/LOOKER_STUDIO_BUILD_GUIDE.md))*
+> **Live Interactive BI Dashboard:** **[Launch Dashboard → https://eriicmr.github.io/ga4-bigquery-attribution/](https://eriicmr.github.io/ga4-bigquery-attribution/)** *(Zero login wall — includes interactive Period/Model/Device slicers, live Paid Search ROAS Decision Flip, and Gross-Margin / $2K Budget Reallocation Simulator)*
 > **Dataset:** Google Analytics 4 Public E-Commerce Export (`bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*`, 92 days: `2020-11-01` – `2021-01-31`, **360,129 stitched sessions**, **4,066 unique buyers**, **$362,165.00** total revenue — 100% reconciled across all 7 SQL scripts).
 
 ---
@@ -112,11 +112,12 @@ Every `.sql` file in [`sql/`](sql/) runs directly in **Google BigQuery Sandbox**
 ### Repository Structure
 ```text
 ga4-bigquery-attribution/
+├── docs/                  # Live 3-tab interactive GitHub Pages BI dashboard (HTML/CSS/JS + verified JSON)
 ├── sql/                   # 7 reproducible BigQuery Standard SQL scripts
 ├── data/                  # 7 verified BigQuery summary CSV exports ($362,165 reconciled)
-├── looker_studio/         # Upload-ready 8-tab Sheets workbook + 2-page Looker Studio build guide
-├── scripts/               # Reproducible Python chart & workbook generator (build_assets.py)
+├── scripts/               # Reproducible Python chart, workbook & dashboard JSON exporters
 ├── outputs/charts/        # 4 publication-grade 220-DPI executive PNG figures
+├── looker_studio/         # Optional upload-ready 8-tab Google Sheets workbook + Looker Studio blueprint
 └── README.md
 ```
 
@@ -127,7 +128,7 @@ ga4-bigquery-attribution/
 - **Open vs. Closed Funnel (`02`):** The device funnel is an *open session funnel* (counts distinct sessions reaching each step independently) and includes the ~397 sessions with `(not set)` `transaction_id` identified in `01`. A strict closed funnel requiring chronological timestamp ordering would yield slightly lower step-through rates.
 - **Lookback Window (`04`, `05`):** Attribution paths and buyer LTV cover the full 92-day sample export (`2020-11-01` – `2021-01-31`); buyers whose initial discovery occurred before Nov 1 appear as `Direct` on their first observed visit (left-censoring), which conservatively understates Paid/Organic first-touch assist.
 - **Modeled Media Spend (`04`, `05`):** Public GA4 tables omit ad spend. Spend figures are clearly labeled modeled benchmarks to demonstrate decision sensitivity; replacing the `modeled_spend` CTE with a live Google Ads / Meta Ads cost export table turns the exact same SQL into production reporting with zero structural changes.
-- **Zero-Expiry BI Hosting (`looker_studio/`):** Because BigQuery Sandbox auto-expires user tables after 60 days, the Looker Studio dashboard connects to a permanent Google Sheet populated from the verified BigQuery exports so recruiters always see a fast, live dashboard.
+- **Zero-Expiry BI Hosting (`docs/`):** Because BigQuery Sandbox auto-expires user tables after 60 days, the live executive dashboard is published via GitHub Pages directly from the verified BigQuery exports (`scripts/export_dashboard_data.py` → `docs/data.js`) with zero login wall and instant load speed, while all 7 `.sql` scripts remain 100% reproducible in BigQuery Sandbox.
 
 ---
 

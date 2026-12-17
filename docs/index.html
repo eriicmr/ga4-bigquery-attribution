@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GA4 + BigQuery Marketing Analytics — Attribution &amp; LTV:CAC | Eric Moraes</title>
+  <meta name="description" content="Interactive executive BI dashboard built from 7 verified BigQuery SQL scripts on GA4 e-commerce event data: tracking QA audit, gclid remediation, First/Linear/Last-Touch attribution, ROAS simulator, and 90-day LTV:CAC." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f2942'/%3E%3Cpath d='M7 22l5-6 4 3 9-10' fill='none' stroke='%230d9488' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-block">
+        <h1>GA4 + BigQuery Marketing Analytics — Attribution &amp; LTV:CAC</h1>
+        <p class="brand-meta">Google Merchandise Store (Nov 2020 – Jan 2021) • 360K Stitched Sessions • $362,165 Reconciled Revenue • By Eric Moraes</p>
+      </div>
+      <nav class="topbar-actions" aria-label="Repository links">
+        <a class="header-link" href="https://github.com/eriicmr/ga4-bigquery-attribution/tree/main/sql" target="_blank" rel="noopener">7 BigQuery SQL Scripts</a>
+        <a class="header-link" href="https://github.com/eriicmr/ga4-bigquery-attribution/tree/main/data" target="_blank" rel="noopener">Verified CSVs</a>
+        <a class="header-link primary" href="https://github.com/eriicmr/ga4-bigquery-attribution" target="_blank" rel="noopener">GitHub Repository →</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="control-bar" aria-label="Dashboard tabs and interactive filters">
+    <div class="control-inner">
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" id="tab-qa" data-tab="qa" role="tab" aria-selected="true">1. Tracking QA &amp; Daily Trend</button>
+        <button class="tab-btn" id="tab-mta" data-tab="mta" role="tab" aria-selected="false">2. Multi-Touch Attribution &amp; ROAS</button>
+        <button class="tab-btn" id="tab-ltv" data-tab="ltv" role="tab" aria-selected="false">3. Funnel &amp; 90-Day LTV:CAC</button>
+      </div>
+
+      <div class="slicers">
+        <div class="slicer-group">
+          <label for="filter-month">Period</label>
+          <select id="filter-month" class="slicer-select">
+            <option value="ALL">All 92 Days (Nov–Jan)</option>
+            <option value="2020-11">Nov 2020 (Cyber Mon &amp; ID Outage)</option>
+            <option value="2020-12">Dec 2020 (Holiday Peak)</option>
+            <option value="2021-01">Jan 2021 (Post-Holiday Slump)</option>
+          </select>
+        </div>
+        <div class="slicer-group">
+          <label for="filter-model">Attribution</label>
+          <select id="filter-model" class="slicer-select">
+            <option value="first_touch">First-Touch (Discovery)</option>
+            <option value="linear">Linear (Multi-Touch)</option>
+            <option value="last_touch">Last-Touch (Closer)</option>
+          </select>
+        </div>
+        <div class="slicer-group">
+          <label for="filter-device">Device</label>
+          <select id="filter-device" class="slicer-select">
+            <option value="ALL">All Devices</option>
+            <option value="Desktop">Desktop</option>
+            <option value="Mobile">Mobile</option>
+            <option value="Tablet">Tablet</option>
+          </select>
+        </div>
+        <button id="btn-reset" class="reset-btn" type="button">Reset</button>
+      </div>
+    </div>
+  </section>
+
+  <main class="container">
+    <div class="disclosure-strip">
+      <span>
+        <strong>Data Integrity Note:</strong> All traffic, funnel, attribution, and LTV metrics come verbatim from 7 BigQuery SQL scripts against <code>bigquery-public-data.ga4_obfuscated_sample_ecommerce</code> (reconciling to <strong>$362,165.00</strong>). Media spend (<strong>$27,000</strong> total) is transparently modeled in SQL (<code>modeled_spend</code> CTE) to stress-test ROAS/CAC decisions.
+      </span>
+      <span class="filter-summary" id="active-filter-summary">All 92 Days | First-Touch | All Devices</span>
+    </div>
+
+    <!-- ==================== TAB 1: TRACKING QA & DAILY TREND ==================== -->
+    <section class="tab-panel active" id="panel-qa" role="tabpanel" aria-labelledby="tab-qa">
+      <div class="kpi-grid cols-5">
+        <article class="kpi-card">
+          <span class="kpi-label">Reconciled Revenue</span>
+          <div class="kpi-value" id="qa-kpi-rev">—</div>
+          <span class="kpi-sub" id="qa-kpi-rev-sub">—</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Sessions</span>
+          <div class="kpi-value" id="qa-kpi-sess">—</div>
+          <span class="kpi-sub" id="qa-kpi-sess-sub">—</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Valid Transactions</span>
+          <div class="kpi-value" id="qa-kpi-txns">—</div>
+          <span class="kpi-sub" id="qa-kpi-txns-sub">—</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">True vs. Naive AOV</span>
+          <div class="kpi-value positive" id="qa-kpi-aov">—</div>
+          <span class="kpi-sub" id="qa-kpi-aov-sub">—</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Impaired Raw Attribution</span>
+          <div class="kpi-value negative" id="qa-kpi-impaired">36.5%</div>
+          <span class="kpi-sub">$132,452 lost to self-referral, deleted &amp; other</span>
+        </article>
+      </div>
+
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title" id="trend-chart-title">92-Day Daily Revenue Trend &amp; GA4 Instrumentation Outages</h2>
+            <p class="card-subtitle">Audited via <code>06_daily_performance_trend.sql</code> — catches Nov 1–10 missing transaction IDs ($28.8K), Cyber Monday ($11,990), and Jan 31 ($0 drop)</p>
+          </div>
+          <div class="seg-toggle" role="group" aria-label="Trend overlay toggle">
+            <button type="button" class="seg-btn active" id="toggle-ma7" data-overlay="ma7">7-Day Moving Avg</button>
+            <button type="button" class="seg-btn" id="toggle-sessions" data-overlay="sessions">Sessions Overlay</button>
+          </div>
+        </div>
+        <div class="chart-wrap tall">
+          <canvas id="chart-daily-trend"></canvas>
+        </div>
+        <div class="legend-strip">
+          <span class="legend-item"><span class="swatch" style="background:#dc2626"></span>Nov 1–10 ID Outage / Jan 31 $0 Drop</span>
+          <span class="legend-item"><span class="swatch" style="background:#0d9488"></span>Cyber Monday Peak ($11,990)</span>
+          <span class="legend-item"><span class="swatch" style="background:#1d63b8"></span>Dec 16 Shipping Cutoff ($11,509)</span>
+          <span class="legend-item"><span class="swatch" style="background:#93c5fd"></span>Standard Daily Revenue</span>
+          <span class="legend-item"><span class="swatch" style="background:#0f2942"></span>Trend Overlay Line</span>
+        </div>
+      </article>
+
+      <div class="grid-2-asym">
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Raw GA4 Traffic Source Audit (Before Remediation)</h2>
+              <p class="card-subtitle">Top-level <code>traffic_source</code> via <code>03_raw_channel_tracking_audit.sql</code></p>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="chart-raw-audit"></canvas>
+          </div>
+          <div class="insight-note">
+            <strong>Self-Referral Bug Exposed:</strong> <code>shop.googlemerchandisestore.com / referral</code> hijacked <strong>$46,521 (12.8%)</strong> at an artificially inflated <strong>1.93% CVR</strong> — nearly 2× Organic Search.
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Remediation Impact: Capturing <code>gclid</code> &amp; Removing Self-Referrals</h2>
+              <p class="card-subtitle">Before (<code>03_raw</code>) vs. After (<code>03b_session_remediation</code>)</p>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="chart-remediation-lift"></canvas>
+          </div>
+          <div class="insight-note">
+            <strong>Auto-Tagging Blind Spot:</strong> Parsing <code>event_params</code> for <code>gclid</code> expanded Paid Search sessions <strong>4.3× (15.6K → 67.5K)</strong> and same-session revenue <strong>2.6× ($9.1K → $23.7K)</strong>.
+          </div>
+        </article>
+      </div>
+
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Instrumentation QA Findings &amp; Remediation Matrix</h2>
+            <p class="card-subtitle">Every defect quantified in BigQuery SQL before trusting downstream ROAS decisions</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Defect Identified</th>
+                <th>SQL Evidence</th>
+                <th>Commercial Distortion</th>
+                <th>GTM / GA4 Fix</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Duplicate &amp; Null Purchase Fires</strong></td>
+                <td><code>5,692</code> raw events vs. <code>4,451</code> valid IDs</td>
+                <td><span class="tag tag-coral">+21.8% order overcount; AOV -$17.74</span></td>
+                <td>Deduplicate <code>/ordercompleted.html</code> by <code>transaction_id</code></td>
+              </tr>
+              <tr>
+                <td><strong>Nov 1–10 Transaction ID Outage</strong></td>
+                <td><code>$28,788</code> sales logged on only <code>9</code> valid IDs</td>
+                <td><span class="tag tag-coral">Corrupts daily CVR &amp; WoW alerts</span></td>
+                <td>Add automated BigQuery QA test for <code>(not set)</code> share &gt; 2%</td>
+              </tr>
+              <tr>
+                <td><strong>Dual Self-Referral Domains</strong></td>
+                <td><code>shop.googlemerchandisestore.com</code> &amp; root domain</td>
+                <td><span class="tag tag-coral">$46,521 (12.8%) credit hijacked</span></td>
+                <td>Add both domains to GA4 <em>Unwanted Referrals</em> exclusion list</td>
+              </tr>
+              <tr>
+                <td><strong>Unlinked Google Ads <code>gclid</code></strong></td>
+                <td><code>1,535</code> daily <code>gclid</code> vs. <code>17</code> <code>medium='cpc'</code></td>
+                <td><span class="tag tag-amber">Paid Search understated by 3.5×</span></td>
+                <td>Link Google Ads ↔ GA4 &amp; enforce <code>gclid</code> channel rules in SQL</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- ==================== TAB 2: MULTI-TOUCH ATTRIBUTION & ROAS ==================== -->
+    <section class="tab-panel" id="panel-mta" role="tabpanel" aria-labelledby="tab-mta">
+      <div class="kpi-grid cols-4">
+        <article class="kpi-card">
+          <span class="kpi-label">Active Model Revenue</span>
+          <div class="kpi-value" id="mta-kpi-total">$362,165</div>
+          <span class="kpi-sub" id="mta-kpi-total-sub">100% reconciled — zero join fan-out</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Paid Search Revenue</span>
+          <div class="kpi-value positive" id="mta-kpi-paid-rev">—</div>
+          <span class="kpi-sub" id="mta-kpi-paid-rev-sub">—</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Paid Search ROAS</span>
+          <div class="kpi-value" id="mta-kpi-paid-roas">—</div>
+          <span class="kpi-sub" id="mta-kpi-paid-roas-sub">—</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Direct Credit Shift (FT vs LT)</span>
+          <div class="kpi-value negative">-$39,510</div>
+          <span class="kpi-sub">-27.3% drop when credit returns to Organic &amp; Paid</span>
+        </article>
+      </div>
+
+      <div class="grid-2-asym">
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">First-Touch vs. Linear vs. Last-Touch Revenue ($362.2K Reconciled)</h2>
+              <p class="card-subtitle">Pre-purchase journeys via <code>ROW_NUMBER()</code> &amp; <code>COUNT(*) OVER (PARTITION BY ...)</code> in <code>04_multi_touch_attribution_roas.sql</code></p>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="chart-mta-compare"></canvas>
+          </div>
+          <div class="insight-note">
+            <strong>Discovery vs. Closing Split:</strong> Organic Search (<strong>+$35.2K / +28.8%</strong>) and Paid Search (<strong>+$8.3K / +35.3%</strong>) originate demand that Direct (<strong>-$39.5K / -27.3%</strong>) merely closes on repeat visits.
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Paid Search ROAS Decision Flip</h2>
+              <p class="card-subtitle" id="roas-flip-subtitle">Dynamic breakeven line updates live with Gross Margin &amp; Spend sliders below</p>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="chart-roas-flip"></canvas>
+          </div>
+          <div class="insight-note" id="roas-flip-note">
+            <strong>Why Attribution Model Changes the Budget Call:</strong> At 50% margin (2.00× breakeven), Last-Touch (1.69×) cuts Paid Search while First-Touch (2.29×) keeps it profitably feeding Direct.
+          </div>
+        </article>
+      </div>
+
+      <!-- Commercial What-If Simulator -->
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Interactive Margin &amp; $2,000 Budget Reallocation Simulator</h2>
+            <p class="card-subtitle">Stress-test Paid Search profitability across gross-margin &amp; CPC assumptions and model conservative marginal reallocation</p>
+          </div>
+        </div>
+        <div class="sim-grid">
+          <div class="sim-controls">
+            <div class="sim-row">
+              <div class="sim-row-head">
+                <label for="sim-margin">Merchandise Gross Margin (%)</label>
+                <span class="sim-val" id="sim-margin-val">50% (2.00× Breakeven)</span>
+              </div>
+              <input type="range" id="sim-margin" class="sim-range" min="35" max="65" step="1" value="50" />
+              <span class="sim-hint">Breakeven ROAS = 1 ÷ Gross Margin. Also updates 50% GM LTV bars on Tab 3.</span>
+            </div>
+
+            <div class="sim-row">
+              <div class="sim-row-head">
+                <label for="sim-paid-spend">Paid Search 92-Day Modeled Spend</label>
+                <span class="sim-val" id="sim-paid-spend-val">$14,000 ($0.21 CPC)</span>
+              </div>
+              <input type="range" id="sim-paid-spend" class="sim-range" min="8000" max="20000" step="500" value="14000" />
+              <span class="sim-hint">Across 67,509 stitched Paid Search sessions (362 unique acquired buyers).</span>
+            </div>
+
+            <div class="sim-row">
+              <div class="sim-row-head">
+                <label for="sim-realloc">Reallocate Wasted Social &amp; Affiliate Budget</label>
+                <span class="sim-val" id="sim-realloc-val">$2,000 (100% of waste)</span>
+              </div>
+              <input type="range" id="sim-realloc" class="sim-range" min="0" max="2000" step="250" value="2000" />
+              <span class="sim-hint">Current return on $2,000 Social/Affiliate spend: $98 total revenue (0.05×).</span>
+            </div>
+
+            <div class="sim-inline-selects">
+              <div>
+                <label for="sim-target">Reallocate Into Channel</label>
+                <select id="sim-target" class="slicer-select">
+                  <option value="External Referral">External Referral (13.51× avg ROAS)</option>
+                  <option value="Organic Search">Organic SEO / Content (26.22× avg ROAS)</option>
+                  <option value="Paid Search">Paid Search Assisted (2.29× FT ROAS)</option>
+                </select>
+              </div>
+              <div>
+                <label for="sim-haircut">Marginal Diminishing-Return Factor</label>
+                <select id="sim-haircut" class="slicer-select">
+                  <option value="0.5" selected>50% Conservative Haircut (Recommended)</option>
+                  <option value="0.35">35% Strict Haircut</option>
+                  <option value="0.75">75% Optimistic Marginal Yield</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="sim-output">
+            <h3 class="sim-output-title">Live Commercial Decision Impact</h3>
+            <div class="sim-metrics">
+              <div class="sim-metric">
+                <div class="sim-metric-lbl">Paid First-Touch ROAS</div>
+                <div class="sim-metric-val" id="sim-out-ft-roas">2.29×</div>
+              </div>
+              <div class="sim-metric">
+                <div class="sim-metric-lbl">Paid Last-Touch ROAS</div>
+                <div class="sim-metric-val" id="sim-out-lt-roas">1.69×</div>
+              </div>
+              <div class="sim-metric">
+                <div class="sim-metric-lbl">Paid True CAC vs. GM LTV</div>
+                <div class="sim-metric-val" id="sim-out-cac">$38.67 / $44.20</div>
+              </div>
+              <div class="sim-metric">
+                <div class="sim-metric-lbl">Net Reallocation Profit Lift</div>
+                <div class="sim-metric-val positive" id="sim-out-lift">+$6,706</div>
+              </div>
+            </div>
+            <div class="sim-verdict" id="sim-verdict-text">—</div>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Reconciled Multi-Touch Attribution &amp; ROAS Table</h2>
+            <p class="card-subtitle">Active attribution model column is highlighted; Paid Search ROAS/CPA update live with simulator spend</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="table-mta">
+            <thead>
+              <tr>
+                <th>Channel</th>
+                <th class="num">Modeled Spend</th>
+                <th class="num">Converting Touches</th>
+                <th class="num" data-col="first_touch">First-Touch Rev</th>
+                <th class="num" data-col="linear">Linear Rev</th>
+                <th class="num" data-col="last_touch">Last-Touch Rev</th>
+                <th class="num">FT vs. LT Shift</th>
+                <th class="num" data-col="active_roas">Active ROAS</th>
+                <th class="num">First-Touch CPA</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-mta"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- ==================== TAB 3: FUNNEL & 90-DAY LTV:CAC ==================== -->
+    <section class="tab-panel" id="panel-ltv" role="tabpanel" aria-labelledby="tab-ltv">
+      <div class="kpi-grid cols-4">
+        <article class="kpi-card">
+          <span class="kpi-label" id="ltv-kpi-views-lbl">Product View Sessions</span>
+          <div class="kpi-value" id="ltv-kpi-views">—</div>
+          <span class="kpi-sub" id="ltv-kpi-views-sub">—</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">End-to-End Funnel CVR</span>
+          <div class="kpi-value positive" id="ltv-kpi-cvr">—</div>
+          <span class="kpi-sub" id="ltv-kpi-cvr-sub">—</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Blended 90-Day Buyer LTV</span>
+          <div class="kpi-value" id="ltv-kpi-ltv">$89.07</div>
+          <span class="kpi-sub">4,066 unique buyers • Paid Search $88.40 &gt; Organic $87.06</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">90-Day Repeat-Buyer Rate</span>
+          <div class="kpi-value positive">7.9%</div>
+          <span class="kpi-sub">322 repeat buyers • External Referral leads at 9.7%</span>
+        </article>
+      </div>
+
+      <div class="grid-2">
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" id="funnel-chart-title">Open Session Conversion Funnel — All Devices</h2>
+              <p class="card-subtitle">Verified via <code>02_device_conversion_funnel.sql</code> (reconciles to 4,848 purchase sessions)</p>
+            </div>
+          </div>
+          <div class="chart-wrap compact">
+            <canvas id="chart-funnel-bar"></canvas>
+          </div>
+          <div class="insight-note" id="funnel-insight-note">
+            <strong>Primary Leak (-80.3%):</strong> 4 in 5 product viewers abandon before Add to Cart, followed by a <strong>-56.3%</strong> drop during checkout completion.
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Step-by-Step Conversion Rate by Device</h2>
+              <p class="card-subtitle">Mobile outperforms Desktop at every funnel step despite 47% higher Desktop volume</p>
+            </div>
+          </div>
+          <div class="chart-wrap compact">
+            <canvas id="chart-device-cvr"></canvas>
+          </div>
+          <div class="insight-note">
+            <strong>Desktop Parity Opportunity:</strong> Lifting Desktop's <strong>6.1%</strong> end-to-end CVR to Mobile's <strong>6.5%</strong> across 44,819 views adds ~180 incremental purchase sessions (~$14.6K at $81.37 AOV).
+          </div>
+        </article>
+      </div>
+
+      <div class="grid-2">
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">90-Day Buyer LTV vs. Gross-Margin LTV vs. True CAC</h2>
+              <p class="card-subtitle" id="ltv-cac-subtitle">Core 4 acquisition channels (Social &amp; Affiliate excluded from scale at $500 CAC / 0.05×)</p>
+            </div>
+          </div>
+          <div class="chart-wrap compact">
+            <canvas id="chart-ltv-cac"></canvas>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">90-Day Repeat-Buyer Rate by Acquisition Channel</h2>
+              <p class="card-subtitle">Computed via <code>FIRST_VALUE()</code> &amp; <code>HAVING SUM(session_revenue) &gt; 0</code> in <code>05_buyer_ltv_cac_retention.sql</code></p>
+            </div>
+          </div>
+          <div class="chart-wrap compact">
+            <canvas id="chart-repeat-rate"></canvas>
+          </div>
+        </article>
+      </div>
+
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Channel Unit Economics &amp; Executive Action Plan</h2>
+            <p class="card-subtitle">Distinguishes True Customer CAC (Spend ÷ Unique Buyers) from Per-Order CPA</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Acquisition Channel</th>
+                <th class="num">Unique Buyers</th>
+                <th class="num">Repeat Buyers</th>
+                <th class="num">Repeat Rate</th>
+                <th class="num">Avg 90d LTV</th>
+                <th class="num" id="th-gm-ltv">50% GM LTV</th>
+                <th class="num">Modeled Spend</th>
+                <th class="num">True CAC</th>
+                <th class="num">90d LTV:CAC</th>
+                <th>Recommended Action</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-ltv"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>Built by <strong>Eric Moraes</strong> • Marketing Data Analyst | BI Analyst • BigQuery Standard SQL → Reconciled CSV Exports → Interactive BI</span>
+    <span>
+      <a href="https://github.com/eriicmr/ga4-bigquery-attribution" target="_blank" rel="noopener">GitHub Repo</a> ·
+      <a href="https://eriicmr.github.io/cafe-unit-economics-bi/" target="_blank" rel="noopener">Café Vereda BI Case Study</a> ·
+      <a href="https://www.linkedin.com/in/eric--moraes/" target="_blank" rel="noopener">LinkedIn</a>
+    </span>
+  </footer>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
