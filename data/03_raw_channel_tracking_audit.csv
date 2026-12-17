@@ -1,0 +1,8 @@
+channel_group,sessions,valid_transactions,total_revenue,session_cvr_pct,aov,revenue_share_pct,quality_status
+Organic Search,122841,1245,104007.0,1.01,83.54,28.7,Clean Attribution
+Direct,83459,969,79650.0,1.16,82.2,22.0,Clean Attribution
+Privacy / Data Deleted,22629,653,50461.0,2.89,77.28,13.9,Impaired / Tracking Loss
+Self-Referral (Bug),28849,557,46521.0,1.93,83.52,12.8,Impaired / Tracking Loss
+External Referral,34675,435,37000.0,1.25,85.06,10.2,Clean Attribution
+Unclassified / Other,52058,471,35470.0,0.9,75.31,9.8,Impaired / Tracking Loss
+Paid Search,15618,132,9056.0,0.85,68.61,2.5,Under-counted (Pre-gclid)

@@ -1,0 +1,2 @@
+raw_purchase_events,unique_purchase_sessions,valid_revenue_events,unique_valid_transactions,total_revenue,naive_aov,true_aov,raw_overcount_pct
+5692,4848,5242,4451,362165.0,63.63,81.37,21.8

@@ -1,0 +1,7 @@
+session_channel,sessions,unique_users,valid_transactions,total_revenue,session_cvr_pct,sessions_per_user
+Direct,174768,132154,1695,144717.0,0.97,1.32
+Organic Search,89949,78758,1583,122166.0,1.76,1.14
+External Referral,25440,21880,868,71387.0,3.41,1.16
+Paid Search,67509,65121,315,23650.0,0.47,1.04
+Affiliate / Partner,1333,1043,2,167.0,0.15,1.28
+Social / YouTube,1130,1043,3,78.0,0.27,1.08

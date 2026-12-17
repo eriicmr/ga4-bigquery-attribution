@@ -1,0 +1,7 @@
+acquisition_channel,unique_buyers,repeat_buyers,repeat_rate_pct,avg_ltv_90d,total_revenue,modeled_spend,true_cac,ltv_cac_ratio,action_tag,gm_50_ltv_90d
+Organic Search,1807,130,7.2,87.06,157321.0,6000.0,3.32,26.22,Scale SEO & Content,43.53
+Direct,1131,93,8.2,93.02,105207.0,0.0,0.0,,Retain & Separate Brand,46.51
+External Referral,762,74,9.7,88.64,67540.0,5000.0,6.56,13.51,Expand High-Intent Partners,44.32
+Paid Search,362,25,6.9,88.4,31999.0,14000.0,38.67,2.29,Keep & Optimize Assisted Keywords,44.2
+Social / YouTube,3,0,0.0,25.0,75.0,1500.0,500.0,0.05,Pause / Audit UTMs ($1.5K),12.5
+Affiliate / Partner,1,0,0.0,23.0,23.0,500.0,500.0,0.05,Pause / Audit UTMs ($0.5K),11.5
