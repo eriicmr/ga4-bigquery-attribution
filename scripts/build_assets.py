@@ -1,9 +1,8 @@
 """
 build_assets.py
-Generates verified BigQuery summary CSVs, the upload-ready multi-tab
-Looker Studio workbook (GA4_BigQuery_Looker_Studio_Data.xlsx), and
-4 publication-grade 220-DPI executive PNG charts from Eric Moraes's
-verified BigQuery Sandbox query outputs against:
+Generates verified BigQuery summary CSVs, the 8-tab Looker Studio
+workbook (GA4_BigQuery_Looker_Studio_Data.xlsx), and 4 static PNG
+charts (220 DPI) from verified BigQuery Sandbox query outputs against:
   bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*
   (2020-11-01 to 2021-01-31; Total Revenue = $362,165.00).
 """

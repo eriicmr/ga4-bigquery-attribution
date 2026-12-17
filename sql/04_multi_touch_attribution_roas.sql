@@ -22,8 +22,8 @@
 --
 -- Assumption Disclosure:
 --   Public GA4 BigQuery data does not contain ad-platform cost tables.
---   The `modeled_spend` CTE applies clearly disclosed 92-day benchmark budgets
---   solely to demonstrate end-to-end ROAS/CPA decision modeling.
+--   The `modeled_spend` CTE applies benchmark 92-day channel budgets
+--   to model ROAS and CPA sensitivity across attribution models.
 -- =============================================================================
 
 WITH raw_events AS (

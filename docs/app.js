@@ -635,16 +635,16 @@
 
     const paidStatus =
       paid.sim_ft_roas >= breakeven && paid.sim_lt_roas < breakeven
-        ? `<strong>Classic Attribution Trap Active:</strong> Last-Touch (${fmtX(paid.sim_lt_roas)}) falls below ${breakeven.toFixed(2)}× breakeven and falsely triggers a budget cut, while First-Touch (${fmtX(paid.sim_ft_roas)}) proves Paid Search is profitable.`
+        ? `<strong>Attribution divergence:</strong> Last-Touch (${fmtX(paid.sim_lt_roas)}) falls under the ${breakeven.toFixed(2)}× breakeven line and points to a cut, while First-Touch (${fmtX(paid.sim_ft_roas)}) clears breakeven.`
         : paid.sim_lt_roas >= breakeven
-        ? `<strong>Profitable Across All Models:</strong> At ${fmtUSD(state.paidSpend)} spend and ${state.marginPct}% margin, Paid Search clears ${breakeven.toFixed(2)}× breakeven on both Last-Touch and First-Touch.`
-        : `<strong>Tight Margin Warning:</strong> At ${fmtUSD(state.paidSpend)} spend and ${state.marginPct}% margin, even First-Touch (${fmtX(paid.sim_ft_roas)}) sits below ${breakeven.toFixed(2)}× — prune non-converting keywords before scaling.`;
+        ? `<strong>Profitable across all models:</strong> At ${fmtUSD(state.paidSpend)} spend and ${state.marginPct}% margin, Paid Search clears ${breakeven.toFixed(2)}× breakeven under both Last-Touch and First-Touch.`
+        : `<strong>Below breakeven:</strong> At ${fmtUSD(state.paidSpend)} spend and ${state.marginPct}% margin, even First-Touch (${fmtX(paid.sim_ft_roas)}) sits below ${breakeven.toFixed(2)}×. Trim non-converting keywords before adding budget.`;
 
     document.getElementById("sim-verdict-text").innerHTML =
-      `${paidStatus}<br/><br/><strong>Reallocation Impact:</strong> Shifting <strong>${fmtUSD(state.reallocAmount)}</strong> out of 0.05× Social/Affiliate into <strong>${state.reallocTarget}</strong> at a conservative <strong>${Math.round(state.haircut * 100)}% marginal efficiency (${marginalRoas.toFixed(2)}×)</strong> projects <strong>+${fmtUSD(netAddedRev, 0)}</strong> net 90-day revenue (<strong>+${fmtUSD(netProfitLift, 0)}</strong> gross profit).`;
+      `${paidStatus}<br/><br/><strong>Reallocation estimate:</strong> Moving <strong>${fmtUSD(state.reallocAmount)}</strong> out of 0.05× Social/Affiliate into <strong>${state.reallocTarget}</strong> at a <strong>${Math.round(state.haircut * 100)}% marginal efficiency factor (${marginalRoas.toFixed(2)}×)</strong> adds roughly <strong>+${fmtUSD(netAddedRev, 0)}</strong> in net 90-day revenue (<strong>+${fmtUSD(netProfitLift, 0)}</strong> gross profit).`;
 
     document.getElementById("roas-flip-note").innerHTML =
-      `<strong>Decision Call (${state.marginPct}% Margin = ${breakeven.toFixed(2)}× Breakeven):</strong> First-Touch ROAS is <strong>${fmtX(paid.sim_ft_roas)}</strong> vs. Last-Touch <strong>${fmtX(paid.sim_lt_roas)}</strong> on <strong>${fmtUSD(state.paidSpend)}</strong> spend.`;
+      `At <strong>${state.marginPct}% margin (${breakeven.toFixed(2)}× breakeven)</strong>, First-Touch ROAS is <strong>${fmtX(paid.sim_ft_roas)}</strong> vs. Last-Touch <strong>${fmtX(paid.sim_lt_roas)}</strong> on <strong>${fmtUSD(state.paidSpend)}</strong> spend.`;
 
     // Highlight active column in MTA table
     document.querySelectorAll("#table-mta th[data-col]").forEach((th) => {
@@ -798,7 +798,7 @@
       charts.deviceCvr = new Chart(document.getElementById("chart-device-cvr"), {
         type: "bar",
         data: {
-          labels: ["View → Cart", "Cart → Checkout", "Checkout → Buy", "End-to-End"],
+          labels: ["View → Cart", "Cart → Checkout", "Checkout → Buy", "Overall CVR"],
           datasets: [
             {
               label: "Desktop (44.8K views)",
