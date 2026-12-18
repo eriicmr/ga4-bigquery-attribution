@@ -50,3 +50,4 @@ SELECT
   ROUND(100 * SAFE_DIVIDE(purchase_sessions, view_item_sessions), 1) AS view_to_purchase_pct
 FROM funnel_counts
 ORDER BY view_item_sessions DESC;
+

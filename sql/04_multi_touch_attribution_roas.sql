@@ -128,3 +128,4 @@ FROM attribution_summary AS a
 LEFT JOIN modeled_spend AS s
   ON a.touch_channel = s.channel_name
 ORDER BY a.linear_rev DESC;
+

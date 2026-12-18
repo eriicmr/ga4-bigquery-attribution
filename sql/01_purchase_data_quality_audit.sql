@@ -41,3 +41,4 @@ SELECT
     2
   ) AS true_aov
 FROM purchase_events;
+

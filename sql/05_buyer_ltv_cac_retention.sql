@@ -108,3 +108,4 @@ FROM channel_ltv AS c
 LEFT JOIN modeled_spend AS s
   ON c.acquisition_channel = s.channel_name
 ORDER BY c.total_revenue DESC;
+

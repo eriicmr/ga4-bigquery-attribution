@@ -38,3 +38,4 @@ SELECT
 FROM base_events
 GROUP BY report_date
 ORDER BY report_date ASC;
+

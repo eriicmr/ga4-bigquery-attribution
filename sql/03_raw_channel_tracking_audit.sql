@@ -58,3 +58,4 @@ SELECT
   ROUND(100 * SAFE_DIVIDE(total_revenue, SUM(total_revenue) OVER ()), 1) AS revenue_share_pct
 FROM channel_summary
 ORDER BY total_revenue DESC;
+

@@ -65,3 +65,4 @@ SELECT
 FROM session_level
 GROUP BY session_channel
 ORDER BY total_revenue DESC;
+
